@@ -64,7 +64,7 @@
 #define SDCLOCK_PERIOD                   FMC_SDRAM_CLOCK_PERIOD_2
 /* #define SDCLOCK_PERIOD                FMC_SDRAM_CLOCK_PERIOD_3 */   
 
-#define REFRESH_COUNT                    ((uint32_t)0x0603)   /* SDRAM refresh counter (100Mhz SD clock) */
+#define REFRESH_COUNT                    ((uint32_t)0x0683)//((uint32_t)0x0603)   /* SDRAM refresh counter (100Mhz SD clock) */
    
 #define SDRAM_TIMEOUT                    ((uint32_t)0xFFFF)
 

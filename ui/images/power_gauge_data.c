@@ -14,7 +14,7 @@
 #endif
 
 #ifndef LV_ATTRIBUTE_POWER_GAUGE_DATA
-#define LV_ATTRIBUTE_POWER_GAUGE_DATA
+#define LV_ATTRIBUTE_POWER_GAUGE_DATA __attribute__((section(".qspi"), used))
 #endif
 
 static const

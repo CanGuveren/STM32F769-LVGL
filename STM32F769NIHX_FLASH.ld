@@ -46,9 +46,10 @@ MEMORY
 {
   RAM    (xrw)       : ORIGIN = 0x20000000,   LENGTH = 512K
   FLASH    (rx)      : ORIGIN = 0x8000000,    LENGTH = 2048K
-  FRAMEBUFFER0 (xrw) : ORIGIN = 0xC0000000,   LENGTH = 4M    /* FB0    */
-  SDRAM        (xrw) : ORIGIN = 0xC0400000,   LENGTH = 8M    /* Assets */
-  FRAMEBUFFER1 (xrw) : ORIGIN = 0xC0C00000,   LENGTH = 4M    /* FB1    */
+  FRAMEBUFFER0 (xrw) : ORIGIN = 0xC0000000,   LENGTH = 4M    	/* FB0    */
+  SDRAM        (xrw) : ORIGIN = 0xC0400000,   LENGTH = 8M    	/* Assets */
+  FRAMEBUFFER1 (xrw) : ORIGIN = 0xC0C00000,   LENGTH = 4M    	/* FB1    */
+  QSPI (rx)          : ORIGIN = 0x90000000, LENGTH = 64M 	    /* ExternalFlash */
 }
 
 /* Sections */
@@ -188,6 +189,19 @@ SECTIONS
     . = ALIGN(4);
     _esdram = .;
   } >SDRAM
+
+  /* External QSPI flash: memory-mapped LVGL assets.
+     Loadable: the debugger programs this section at 0x90000000 through the
+     external flash loader selected in the debug configuration. */
+  .qspi :
+  {
+    . = ALIGN(4);
+    _sqspi = .;
+    *(.qspi)
+    *(.qspi*)
+    . = ALIGN(4);
+    _eqspi = .;
+  } >QSPI
 
   /* Remove information from the compiler libraries */
   /DISCARD/ :

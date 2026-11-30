@@ -19,19 +19,20 @@ extern "C" {
 #include <stdint.h>
 #include "stm32f7xx_hal.h"
 
-/* Panel Define Values */
+/* Panel geometry */
 #define LCD_PANEL_WIDTH      800U
 #define LCD_PANEL_HEIGHT     480U
 #define LCD_BYTES_PER_PIXEL  4U
+
+/* Banded presentation: the panel is refreshed one band per DSI packet. */
 #define LCD_ZONES            2U
 #define LCD_ZONE_WIDTH       (LCD_PANEL_WIDTH / LCD_ZONES)
 
+/* First scan line of the panel (OTM8009A WRTESCN parameter). */
+#define LCD_SCAN_START_LINE  533U
 
-
-HAL_StatusTypeDef LCD_DSI_EnableAllCommands(DSI_HandleTypeDef *hdsi);  /* Transmit every DSI command type in low-power (LP) mode. */
-HAL_StatusTypeDef LCD_DSI_DisableAllCommands(DSI_HandleTypeDef *hdsi); /* Transmit every DSI command type in high-speed (HS) mode (CubeMX default). */
 void LCD_DisplayOff(DSI_HandleTypeDef *hdsi); /* Turn the panel off with a DCS DISPOFF command. */
-void LCD_Init(void);
+void LCD_Init(void);                          /* Bring-up: LTDC + DSI + DMA2D + panel + LVGL port. */
 
 #ifdef __cplusplus
 }
