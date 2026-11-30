@@ -13,12 +13,12 @@
  * end-of-refresh interrupt.
  ******************************************************************************
  */
-
+#include "main.h" /* FB0_ADDRESS, FB1_ADDRESS */
 #include "stm32f769_lcd.h"
 #include "lvgl.h" /* the LVGL port lives in this file */
-#include "main.h" /* FB0_ADDRESS, FB1_ADDRESS */
 #include "otm8009a.h"
-
+#include "FreeRTOS.h"
+#include "semphr.h"
 /* -------------------------------------------------------------------------- */
 /* Private state                                                              */
 /* -------------------------------------------------------------------------- */
@@ -27,24 +27,24 @@
 static uint8_t pZoneCol[LCD_ZONES][4];
 
 /* PASET payload: full panel height (0 .. LCD_PANEL_HEIGHT-1), sent once. */
-static const uint8_t pZonePage[4] = {
-    0x00U, 0x00U, (uint8_t)((LCD_PANEL_HEIGHT - 1U) >> 8),
-    (uint8_t)((LCD_PANEL_HEIGHT - 1U) & 0x00FFU)};
+static const uint8_t pZonePage[4] =
+{
+    0x00U,
+	0x00U,
+	(uint8_t)((LCD_PANEL_HEIGHT - 1U) >> 8),
+    (uint8_t)((LCD_PANEL_HEIGHT - 1U) & 0x00FFU)
+};
 
 /* WRTESCN payload: first scan line of the panel. */
-static const uint8_t pSyncLeft[2] = {(uint8_t)(LCD_SCAN_START_LINE >> 8),
-                                     (uint8_t)(LCD_SCAN_START_LINE & 0x00FFU)};
+static const uint8_t pSyncLeft[2] = {(uint8_t)(LCD_SCAN_START_LINE >> 8), (uint8_t)(LCD_SCAN_START_LINE & 0x00FFU)};
 
-static volatile uint8_t LCD_ActiveZone =
-    LCD_ZONES; /* Band being pushed; LCD_ZONES means idle. */
-static volatile uint8_t LCD_RefreshReq =
-    0U; /* A finished frame is waiting for the next TE. */
-static volatile uint32_t LCD_FrontFB =
-    (uint32_t)FB0_ADDRESS; /* Buffer currently scanned out. */
-static volatile uint32_t LCD_PendingFB =
-    (uint32_t)FB0_ADDRESS;          /* Buffer handed over by LVGL. */
-static lv_display_t *s_disp = NULL; /* LVGL display bound to this panel. */
-
+static volatile uint8_t  LCD_ActiveZone = LCD_ZONES;
+static volatile uint8_t  LCD_RefreshReq = 0U;
+static volatile uint32_t LCD_FrontFB    = (uint32_t)FB0_ADDRESS;
+static volatile uint32_t LCD_PendingFB  = (uint32_t)FB0_ADDRESS;
+static lv_display_t *s_disp = NULL;
+static SemaphoreHandle_t s_flush_sem = NULL;
+static uint8_t s_flush_done_in_cb = 0U;
 /* -------------------------------------------------------------------------- */
 /* HAL handles (also referenced from stm32f7xx_it.c and otm8009a.c)           */
 /* -------------------------------------------------------------------------- */
@@ -89,20 +89,19 @@ static void LCD_DSI_SetCommandMode(uint8_t lowPower) {
   HAL_DSI_ConfigCommand(&hdsi, &lpCmd);
 }
 
-/* The OTM8009A component leaves DSI_IO_WriteCmd weak and empty: it cannot know
- * which DSI handle the board uses. This strong definition overrides it. */
+/* The OTM8009A component leaves DSI_IO_WriteCmd weak and empty. This strong definition overrides it. */
 void DSI_IO_WriteCmd(uint32_t NbrParams, uint8_t *pParams) {
-  if (NbrParams <= 1U) {
-    HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, pParams[0],
-                       pParams[1]);
-  } else {
-    HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, NbrParams,
-                      pParams[NbrParams], pParams);
+  if (NbrParams <= 1U)
+  {
+    HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, pParams[0], pParams[1]);
+  }
+  else
+  {
+    HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, NbrParams, pParams[NbrParams], pParams);
   }
 }
 
-/* DSI host setup: PLL, PHY HS<->LP timings, flow control and adapted command
- * mode (one band per packet, external TE). Must run before HAL_DSI_Start(). */
+/* DSI host setup: PLL, PHY HS<->LP timings, flow control and adapted command mode. */
 static void LCD_DSI_Init(void) {
   DSI_PLLInitTypeDef PLLInit = {0};
   DSI_HOST_TimeoutTypeDef HostTimeouts = {0};
@@ -254,12 +253,10 @@ static void LCD_Reset(void) {
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(GPIOJ, &GPIO_InitStruct);
 
-  HAL_GPIO_WritePin(GPIOJ, GPIO_PIN_15,
-                    GPIO_PIN_RESET); // Activate XRES active low
-  HAL_Delay(20);                     // 20ms delay
+  HAL_GPIO_WritePin(GPIOJ, GPIO_PIN_15, GPIO_PIN_RESET); // Activate XRES active low
+  HAL_Delay(20);
   HAL_GPIO_WritePin(GPIOJ, GPIO_PIN_15, GPIO_PIN_SET); /* Deactivate XRES */
-  HAL_Delay(
-      10); // Wait for 10ms after releasing XRES before sending commands */
+  HAL_Delay(10); // Wait for 10ms after releasing XRES before sending commands */
 }
 
 /* -------------------------------------------------------------------------- */
@@ -270,7 +267,8 @@ static void LCD_Reset(void) {
 static void LCD_BuildZoneCols(void) {
   uint8_t i;
 
-  for (i = 0U; i < LCD_ZONES; i++) {
+  for (i = 0U; i < LCD_ZONES; i++)
+  {
     uint16_t xs = (uint16_t)((uint16_t)i * LCD_ZONE_WIDTH);
     uint16_t xe = (uint16_t)(xs + LCD_ZONE_WIDTH - 1U);
 
@@ -282,7 +280,8 @@ static void LCD_BuildZoneCols(void) {
 }
 
 /* Point the panel's column window at the given band (CASET). */
-static void LCD_SetUpdateRegion(uint8_t zone) {
+static void LCD_SetUpdateRegion(uint8_t zone)
+{
   HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, 4U, OTM8009A_CMD_CASET, pZoneCol[zone]);
 }
 
@@ -291,12 +290,9 @@ static void LCD_SetUpdateRegion(uint8_t zone) {
 static void LCD_ZoneInit(void) {
   LCD_BuildZoneCols();
 
-  HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, sizeof(pZonePage),
-                    OTM8009A_CMD_PASET, (uint8_t *)pZonePage);
-  HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, 2U, OTM8009A_CMD_WRTESCN,
-                    pSyncLeft);
-  HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_TEEON,
-                     OTM8009A_TEEON_TELOM_VBLANKING_INFO_ONLY);
+  HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, sizeof(pZonePage), OTM8009A_CMD_PASET, (uint8_t *)pZonePage);
+  HAL_DSI_LongWrite(&hdsi, 0, DSI_DCS_LONG_PKT_WRITE, 2U, OTM8009A_CMD_WRTESCN, pSyncLeft);
+  HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_TEEON, OTM8009A_TEEON_TELOM_VBLANKING_INFO_ONLY);
 
   LCD_FrontFB = (uint32_t)FB0_ADDRESS;
   LCD_PendingFB = LCD_FrontFB;
@@ -313,48 +309,55 @@ static void LCD_ZoneInit(void) {
 /* -------------------------------------------------------------------------- */
 
 /* LVGL finished a frame: hand the new front buffer to the TE handler. */
-static void LCD_RequestRefresh(const void *framebuffer) {
+static void LCD_RequestRefresh(const void *framebuffer)
+{
   LCD_PendingFB = (uint32_t)framebuffer;
   LCD_RefreshReq = 1U;
 }
 
-/* LVGL flush callback. In direct mode flush_cb is called once per dirty area
- * of the frame, always with px_map = start of the framebuffer. Only the last
- * call (lv_display_flush_is_last) means the frame is complete and can be
- * presented; the others are released at once. */
-static void LCD_Flush(lv_display_t *disp, const lv_area_t *area,
-                      uint8_t *px_map) {
+static void LCD_FlushWait(lv_display_t *disp)
+{
+  LV_UNUSED(disp);
+
+  if (s_flush_done_in_cb == 0U)
+  {
+    xSemaphoreTake(s_flush_sem, portMAX_DELAY);
+  }
+}
+
+/* LVGL flush callback. */
+static void LCD_Flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
+{
   LV_UNUSED(area);
 
   if (lv_display_flush_is_last(disp)) // This is the last flush?
   {
-	//SCB_CleanInvalidateDCache_by_Addr((uint32_t *)px_map, (int32_t)(LCD_BYTES_PER_PIXEL * LCD_PANEL_WIDTH * LCD_PANEL_HEIGHT));
+    s_flush_done_in_cb = 0U;
+    __DSB();
     LCD_RequestRefresh(px_map);
+
   } else {
-    lv_display_flush_ready(disp);
+    // lv_display_flush_ready(disp);
+    s_flush_done_in_cb = 1U;
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Public                                                                     */
-/* -------------------------------------------------------------------------- */
 
-/* Turn the panel off with a DCS DISPOFF command (kept for power-down paths). */
-void LCD_DisplayOff(DSI_HandleTypeDef *hdsi) {
+/* Turn the panel off */
+void LCD_DisplayOff(DSI_HandleTypeDef *hdsi)
+{
   HAL_DSI_ShortWrite(hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_DISPOFF, 0x00);
 }
 
-/* Full display bring-up. Order matters: the DSI clock is enabled by
- * HAL_DSI_Init(), and every panel command blocks on the command FIFO, so the
- * host must be initialised and started before the OTM8009A sequence. */
-void LCD_Init(void) {
+/* Full display bring-up. */
+void LCD_Init(void)
+{
   LCD_Reset();
   LCD_LTDC_Init();
   LCD_DSI_Init();
   LCD_DMA2D_Init();
 
-  LCD_DSI_SetCommandMode(1U);
-  /* Start the host, wake the panel up in LP command mode, then back to HS. */
+  LCD_DSI_SetCommandMode(1U); /* Start the host, wake the panel up in LP command mode, then back to HS. */
   HAL_DSI_Start(&hdsi);
   OTM8009A_Init(OTM8009A_FORMAT_RGB888, OTM8009A_ORIENTATION_LANDSCAPE);
   LCD_DSI_SetCommandMode(0U);
@@ -363,14 +366,17 @@ void LCD_Init(void) {
   lv_init();
   lv_tick_set_cb(HAL_GetTick);
 
+  s_flush_sem = xSemaphoreCreateBinary();
+  if (s_flush_sem == NULL)
+  {
+	  Error_Handler();
+  }
+
   s_disp = lv_display_create(LCD_PANEL_WIDTH, LCD_PANEL_HEIGHT);
-  lv_display_set_color_format(
-      s_disp, LV_COLOR_FORMAT_ARGB8888); /* Same as LTDC config. */
+  lv_display_set_color_format(s_disp, LV_COLOR_FORMAT_ARGB8888); /* Same as LTDC config. */
   lv_display_set_flush_cb(s_disp, LCD_Flush);
-  lv_display_set_buffers(s_disp, (void *)FB0_ADDRESS, (void *)FB1_ADDRESS,
-                         (uint32_t)LCD_BYTES_PER_PIXEL * LCD_PANEL_WIDTH *
-                             LCD_PANEL_HEIGHT,
-                         LV_DISPLAY_RENDER_MODE_DIRECT);
+  lv_display_set_flush_wait_cb(s_disp, LCD_FlushWait);
+  lv_display_set_buffers(s_disp, (void *)FB0_ADDRESS, (void *)FB1_ADDRESS, (uint32_t)LCD_BYTES_PER_PIXEL * LCD_PANEL_WIDTH * LCD_PANEL_HEIGHT, LV_DISPLAY_RENDER_MODE_DIRECT);
 }
 
 /* Point LTDC at one band, set the panel column window (CASET), and start
@@ -378,8 +384,7 @@ void LCD_Init(void) {
 static void LCD_RefreshZone(DSI_HandleTypeDef *hdsi, uint8_t zone)
 {
   __HAL_DSI_WRAPPER_DISABLE(hdsi);
-  LTDC_LAYER(&hltdc, 0)->CFBAR =
-      LCD_FrontFB + ((uint32_t)zone * LCD_ZONE_WIDTH * LCD_BYTES_PER_PIXEL);
+  LTDC_LAYER(&hltdc, 0)->CFBAR = LCD_FrontFB + ((uint32_t)zone * LCD_ZONE_WIDTH * LCD_BYTES_PER_PIXEL);
   __HAL_LTDC_RELOAD_IMMEDIATE_CONFIG(&hltdc);
   __HAL_DSI_WRAPPER_ENABLE(hdsi);
 
@@ -393,7 +398,8 @@ static void LCD_RefreshZone(DSI_HandleTypeDef *hdsi, uint8_t zone)
 /* -------------------------------------------------------------------------- */
 
 /* TE: swap to the pending buffer and present band 0 of the new frame. */
-void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *hdsi) {
+void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *hdsi) 
+{
   if (LCD_RefreshReq != 0U)
   {
     LCD_FrontFB = LCD_PendingFB;
@@ -405,21 +411,22 @@ void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *hdsi) {
 /* End of a band: push the next band, or finish the frame and release LVGL
  * once every band has been sent. */
 void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *hdsi) {
-  if (LCD_ActiveZone >= LCD_ZONES) { /* Spurious end-of-refresh. */
+  if (LCD_ActiveZone >= LCD_ZONES) /* Spurious end-of-refresh. */
+  {
     return;
   }
 
   LCD_ActiveZone++;
-  if (LCD_ActiveZone < LCD_ZONES)
-  {
+  if (LCD_ActiveZone < LCD_ZONES) {
     LCD_RefreshZone(hdsi, LCD_ActiveZone);
     return;
   }
 
   LCD_ActiveZone = LCD_ZONES; /* Idle: the next TE starts a new frame. */
-
-  if (s_disp != NULL) {
-    lv_display_flush_ready(s_disp);
+  if (s_flush_sem != NULL)
+  {
+    BaseType_t higher_prio_woken = pdFALSE;
+    xSemaphoreGiveFromISR(s_flush_sem, &higher_prio_woken);
+    portYIELD_FROM_ISR(higher_prio_woken);
   }
 }
-
