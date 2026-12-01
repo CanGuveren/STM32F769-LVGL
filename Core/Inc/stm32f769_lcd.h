@@ -31,8 +31,7 @@ extern "C" {
 /* First scan line of the panel (OTM8009A WRTESCN parameter). */
 #define LCD_SCAN_START_LINE  533U
 
-void LCD_DisplayOff(DSI_HandleTypeDef *hdsi); /* Turn the panel off with a DCS DISPOFF command. */
-void LCD_Init(void);                          /* Bring-up: LTDC + DSI + DMA2D + panel + LVGL port. */
+void LCD_Init(void); /* Bring-up: LTDC + DSI + DMA2D + panel + LVGL port. */
 
 #ifdef __cplusplus
 }

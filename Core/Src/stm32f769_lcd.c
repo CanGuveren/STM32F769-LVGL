@@ -45,6 +45,7 @@ static volatile uint32_t LCD_PendingFB  = (uint32_t)FB0_ADDRESS;
 static lv_display_t *s_disp = NULL;
 static SemaphoreHandle_t s_flush_sem = NULL;
 static uint8_t s_flush_done_in_cb = 0U;
+static uint8_t s_display_on = 0U; /* DISPON sent once after the first frame. */
 /* -------------------------------------------------------------------------- */
 /* HAL handles (also referenced from stm32f7xx_it.c and otm8009a.c)           */
 /* -------------------------------------------------------------------------- */
@@ -343,10 +344,16 @@ static void LCD_Flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
 }
 
 
-/* Turn the panel off */
-void LCD_DisplayOff(DSI_HandleTypeDef *hdsi)
+/* Turn the panel off with a DCS DISPOFF command. */
+static void LCD_DisplayOff(void)
 {
-  HAL_DSI_ShortWrite(hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_DISPOFF, 0x00);
+  HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_DISPOFF, 0x00U);
+}
+
+/* Turn the panel on with a DCS DISPON command. */
+static void LCD_DisplayOn(void)
+{
+  HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_DISPON, 0x00U);
 }
 
 /* Full display bring-up. */
@@ -361,6 +368,8 @@ void LCD_Init(void)
   HAL_DSI_Start(&hdsi);
   OTM8009A_Init(OTM8009A_FORMAT_RGB888, OTM8009A_ORIENTATION_LANDSCAPE);
   LCD_DSI_SetCommandMode(0U);
+  LCD_DisplayOff();
+  s_display_on = 0U;
   LCD_ZoneInit();
 
   lv_init();
@@ -423,6 +432,13 @@ void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *hdsi) {
   }
 
   LCD_ActiveZone = LCD_ZONES; /* Idle: the next TE starts a new frame. */
+
+  if (s_display_on == 0U)
+  {
+    LCD_DisplayOn();
+    s_display_on = 1U;
+  }
+
   if (s_flush_sem != NULL)
   {
     BaseType_t higher_prio_woken = pdFALSE;
