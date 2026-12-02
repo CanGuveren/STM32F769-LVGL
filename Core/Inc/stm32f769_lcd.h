@@ -19,12 +19,12 @@ extern "C" {
 #include <stdint.h>
 #include "stm32f7xx_hal.h"
 
-/* Panel geometry */
+/* Panel dimension */
 #define LCD_PANEL_WIDTH      800U
 #define LCD_PANEL_HEIGHT     480U
 #define LCD_BYTES_PER_PIXEL  4U
 
-/* Banded presentation: the panel is refreshed one band per DSI packet. */
+/* The panel is refreshed one band per DSI packet. */
 #define LCD_ZONES            2U
 #define LCD_ZONE_WIDTH       (LCD_PANEL_WIDTH / LCD_ZONES)
 
