@@ -89,7 +89,10 @@ static inline int32_t lvgl_cluster_ui_style_transition_bezier_path_helper(const 
  * Fonts
  *----------------*/
 
-
+/* Targets: any */
+extern lv_font_t * font_speed_96;
+extern lv_font_t * font_unit_24;
+extern lv_font_t * font_gear_128;
 
 
 /*----------------
@@ -100,12 +103,17 @@ static inline int32_t lvgl_cluster_ui_style_transition_bezier_path_helper(const 
 extern const void * power_gauge;
 extern const void * needle_small;
 extern const void * inner_group;
+extern const void * fuel_group;
+extern const void * fuel_fill;
 
 /*----------------
  * Subjects
  *----------------*/
 
 extern lv_subject_t * subject_needle_angle;
+extern lv_subject_t * subject_fuel_level;
+extern lv_subject_t * subject_speed;
+extern lv_subject_t * subject_gear;
 
 /**********************
  * GLOBAL PROTOTYPES
