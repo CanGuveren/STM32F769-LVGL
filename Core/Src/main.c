@@ -2,6 +2,7 @@
 #include "stm32f769_mpu.h"
 #include "stm32f769_clock.h"
 #include "stm32f769_uart.h"
+#include "stm32f769_can.h"
 #include "stm32f769_lcd.h"
 #include "stm32f769i_discovery_qspi.h"
 #include "lvgl.h"
@@ -12,6 +13,8 @@
 
 #define LVGL_TASK_PRIO 4U     /* Above LVGL's internal draw thread ("swdraw", priority 3). */
 #define LVGL_TASK_STACK 2048U /* Words; 8 KB. */
+#define CAN_TASK_PRIO 3U      /* Below LVGL task (4) so the UI stays responsive. */
+#define CAN_TASK_STACK 256U   /* Words; 1 KB. */
 /* Needle sweep: 0 -> 270 in 10 s, then 270 -> 0 in 10 s, repeating. */
 #define NEEDLE_SWEEP_MS  10000U
 #define NEEDLE_ANGLE_MAX 270
@@ -48,7 +51,12 @@ int main(void)
   lv_screen_load(cluster_create());
   lv_subject_set_int(subject_needle_angle, 270);
 
+  /* CAN init stays after the display is up: a CAN/init failure must not
+   * prevent the UI from coming alive (Error_Handler loops forever). */
+  CAN_Init();
+
   xTaskCreate(LVGL_Task, "lvgl", LVGL_TASK_STACK, NULL, LVGL_TASK_PRIO, NULL);
+  xTaskCreate(CAN_Task, "can", CAN_TASK_STACK, NULL, CAN_TASK_PRIO, NULL);
   vTaskStartScheduler();
   while (1)
   {
