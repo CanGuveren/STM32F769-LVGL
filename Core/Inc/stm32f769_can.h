@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 #include "stm32f7xx_hal.h"
+#include "can_table.h"
 
 extern CAN_HandleTypeDef hcan1;
 
 void CAN_Init(void);
-void CAN_Task(void *argument);
-
+void CANTx_Task(void *argument);
+void CANTx_SetData(canTxMsg_e msg, const uint8_t *data, uint8_t len);
 
 #ifdef __cplusplus
 }

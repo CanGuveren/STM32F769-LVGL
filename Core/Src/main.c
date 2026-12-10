@@ -13,8 +13,8 @@
 
 #define LVGL_TASK_PRIO 4U     /* Above LVGL's internal draw thread ("swdraw", priority 3). */
 #define LVGL_TASK_STACK 2048U /* Words; 8 KB. */
-#define CAN_TASK_PRIO 3U      /* Below LVGL task (4) so the UI stays responsive. */
-#define CAN_TASK_STACK 256U   /* Words; 1 KB. */
+#define CANTX_TASK_PRIO 5U      /* Below LVGL task (4) so the UI stays responsive. */
+#define CANTX_TASK_STACK 256U   /* Words; 1 KB. */
 /* Needle sweep: 0 -> 270 in 10 s, then 270 -> 0 in 10 s, repeating. */
 #define NEEDLE_SWEEP_MS  10000U
 #define NEEDLE_ANGLE_MAX 270
@@ -56,7 +56,7 @@ int main(void)
   CAN_Init();
 
   xTaskCreate(LVGL_Task, "lvgl", LVGL_TASK_STACK, NULL, LVGL_TASK_PRIO, NULL);
-  xTaskCreate(CAN_Task, "can", CAN_TASK_STACK, NULL, CAN_TASK_PRIO, NULL);
+  xTaskCreate(CANTx_Task, "canTx", CANTX_TASK_STACK, NULL, CANTX_TASK_PRIO, NULL);
   vTaskStartScheduler();
   while (1)
   {
