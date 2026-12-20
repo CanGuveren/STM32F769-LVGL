@@ -215,6 +215,7 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* huart)
   }
 }
 
+#if (0)
 /**
   * @brief CAN MSP Initialization
   * This function configures the hardware resources used in this example
@@ -267,3 +268,4 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* hcan)
     HAL_NVIC_DisableIRQ(CAN1_TX_IRQn);
   }
 }
+#endif

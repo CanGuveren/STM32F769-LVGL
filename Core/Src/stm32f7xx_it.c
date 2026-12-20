@@ -107,8 +107,3 @@ void DSI_IRQHandler(void)
 {
   HAL_DSI_IRQHandler(&hdsi);
 }
-
-void CAN1_TX_IRQHandler(void)
-{
-  HAL_CAN_IRQHandler(&hcan1);
-}
