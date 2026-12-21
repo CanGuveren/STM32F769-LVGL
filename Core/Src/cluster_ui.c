@@ -26,6 +26,7 @@ enum
     UI_TT_ENGINE,
     UI_TT_ABS,
     UI_SPEED_TEXT,
+    UI_GEAR_TEXT,
     UI_ITEM_COUNT
 };
 
@@ -104,6 +105,23 @@ static void uiSetSpeed(lv_obj_t * obj, int32_t value)
     }
 }
 
+/* Gear text: 0 = N, 1..6 = gear number. Invalid/other values show nothing. */
+static void uiSetGear(lv_obj_t * obj, int32_t value)
+{
+    if (value == 0)
+    {
+        lv_label_set_text(obj, "N");
+    }
+    else if ((value >= 1) && (value <= 6))
+    {
+        lv_label_set_text_fmt(obj, "%d", (int)value);
+    }
+    else
+    {
+        lv_label_set_text(obj, "");
+    }
+}
+
 static uiObj_t uiObj[UI_ITEM_COUNT] =
 {
     [UI_NEEDLE]           = { .name = "needle_obj", 	.set = uiSetRpm },
@@ -117,6 +135,7 @@ static uiObj_t uiObj[UI_ITEM_COUNT] =
     [UI_TT_ENGINE]        = { .name = "ttEngine", 		.set = uiSetTelltale },
     [UI_TT_ABS]           = { .name = "ttAbs", 			.set = uiSetTelltale },
     [UI_SPEED_TEXT]       = { .name = "speedText", .set = uiSetSpeed },
+    [UI_GEAR_TEXT]        = { .name = "gearText", .set = uiSetGear },
 };
 
 static vehicleState_t sPrevState;   /* Only changed fields are applied to the UI. */
@@ -150,6 +169,7 @@ void ClusterUI_Init(lv_obj_t * screen)
 
     uiSet(UI_NEEDLE, (int32_t)RPM_AT_REST);          /* 1000 rpm rest position (rotation 0). */
     uiSet(UI_SPEED_TEXT, (int32_t)VEHICLE_SPEED_VALUE_INVALID);   /* No speed frame yet: "--". */
+    uiSet(UI_GEAR_TEXT, (int32_t)VEHICLE_GEAR_VALUE_INVALID);     /* No gear frame yet: blank. */
 
     /* Invalid state until the first frame: all telltale lamps on. */
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
@@ -177,6 +197,12 @@ void ClusterUI_Update(void)
     {
         uiSet(UI_SPEED_TEXT, (int32_t)state.speedValue);
         sPrevState.speedValue = state.speedValue;
+    }
+
+    if (state.gearValue != sPrevState.gearValue)
+    {
+        uiSet(UI_GEAR_TEXT, (int32_t)state.gearValue);
+        sPrevState.gearValue = state.gearValue;
     }
 
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
