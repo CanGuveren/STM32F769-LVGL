@@ -28,6 +28,7 @@ typedef enum {
 	CAN_RX_MSG_RPM,        /* 0x080: engine RPM + throttle position */
 	CAN_RX_MSG_WHEEL,      /* 0x018: rear wheel speed + gear */
 	CAN_RX_MSG_ENV,        /* 0x100: coolant/air temperature + battery voltage */
+	CAN_RX_MSG_TELLTALE,   /* 0x123: telltale lamp bits (B0 + B1.0) */
 	CAN_RX_MSG_NUMBER,
 } canRxMsg_e;
 

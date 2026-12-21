@@ -47,48 +47,54 @@ lv_obj_t * speedometer_create(void)
         lv_obj_set_style_bg_opa(lv_obj_0, (255 * 100 / 100), 0);
         lv_obj_set_style_pad_all(lv_obj_0, 0, 0);
 
-        lv_obj_t * lv_image_0 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_0, speedometer);
-        lv_obj_set_width(lv_image_0, 380);
-        lv_obj_set_height(lv_image_0, 380);
-        lv_obj_set_align(lv_image_0, LV_ALIGN_CENTER);
+        lv_obj_t * speedometerGauge = lv_image_create(lv_obj_0);
+        lv_obj_set_name(speedometerGauge, "speedometerGauge");
+        lv_image_set_src(speedometerGauge, speedometer);
+        lv_obj_set_width(speedometerGauge, 380);
+        lv_obj_set_height(speedometerGauge, 380);
+        lv_obj_set_align(speedometerGauge, LV_ALIGN_CENTER);
 
-        lv_obj_t * lv_image_1 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_1, left_bezel);
-        lv_obj_set_width(lv_image_1, 229);
-        lv_obj_set_height(lv_image_1, 287);
-        lv_obj_set_align(lv_image_1, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(lv_image_1, 3);
-        lv_obj_set_y(lv_image_1, 91);
+        lv_obj_t * leftBezel = lv_image_create(lv_obj_0);
+        lv_obj_set_name(leftBezel, "leftBezel");
+        lv_image_set_src(leftBezel, left_bezel);
+        lv_obj_set_width(leftBezel, 229);
+        lv_obj_set_height(leftBezel, 287);
+        lv_obj_set_align(leftBezel, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(leftBezel, 3);
+        lv_obj_set_y(leftBezel, 91);
 
-        lv_obj_t * leftPanel_0 = leftPanel_create(lv_obj_0);
-        lv_obj_set_align(leftPanel_0, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(leftPanel_0, 3);
-        lv_obj_set_y(leftPanel_0, 91);
-        lv_obj_set_width(leftPanel_0, 210);
-        lv_obj_set_height(leftPanel_0, 294);
+        lv_obj_t * leftPanel = leftPanel_create(lv_obj_0);
+        lv_obj_set_name(leftPanel, "leftPanel");
+        lv_obj_set_align(leftPanel, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(leftPanel, 3);
+        lv_obj_set_y(leftPanel, 91);
+        lv_obj_set_width(leftPanel, 210);
+        lv_obj_set_height(leftPanel, 294);
 
-        lv_obj_t * lv_image_2 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_2, right_bezel);
-        lv_obj_set_width(lv_image_2, 229);
-        lv_obj_set_height(lv_image_2, 287);
-        lv_obj_set_align(lv_image_2, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(lv_image_2, 568);
-        lv_obj_set_y(lv_image_2, 91);
+        lv_obj_t * rightBezel = lv_image_create(lv_obj_0);
+        lv_obj_set_name(rightBezel, "rightBezel");
+        lv_image_set_src(rightBezel, right_bezel);
+        lv_obj_set_width(rightBezel, 229);
+        lv_obj_set_height(rightBezel, 287);
+        lv_obj_set_align(rightBezel, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(rightBezel, 568);
+        lv_obj_set_y(rightBezel, 91);
 
-        lv_obj_t * totalMenu_0 = totalMenu_create(lv_obj_0);
-        lv_obj_set_align(totalMenu_0, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(totalMenu_0, 590);
-        lv_obj_set_y(totalMenu_0, 89);
-        lv_obj_set_width(totalMenu_0, 210);
-        lv_obj_set_height(totalMenu_0, 294);
+        lv_obj_t * totalMenu = totalMenu_create(lv_obj_0);
+        lv_obj_set_name(totalMenu, "totalMenu");
+        lv_obj_set_align(totalMenu, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(totalMenu, 590);
+        lv_obj_set_y(totalMenu, 89);
+        lv_obj_set_width(totalMenu, 210);
+        lv_obj_set_height(totalMenu, 294);
 
-        lv_obj_t * tripMenu_0 = tripMenu_create(lv_obj_0);
-        lv_obj_set_align(tripMenu_0, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(tripMenu_0, 590);
-        lv_obj_set_y(tripMenu_0, 89);
-        lv_obj_set_width(tripMenu_0, 210);
-        lv_obj_set_height(tripMenu_0, 294);
+        lv_obj_t * tripMenu = tripMenu_create(lv_obj_0);
+        lv_obj_set_name(tripMenu, "tripMenu");
+        lv_obj_set_align(tripMenu, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(tripMenu, 590);
+        lv_obj_set_y(tripMenu, 89);
+        lv_obj_set_width(tripMenu, 210);
+        lv_obj_set_height(tripMenu, 294);
 
         lv_obj_t * speedText = lv_label_create(lv_obj_0);
         lv_obj_set_name(speedText, "speedText");
@@ -146,10 +152,11 @@ lv_obj_t * speedometer_create(void)
         lv_obj_set_x(turnRightIcon, 730);
         lv_obj_set_y(turnRightIcon, 10);
 
-        lv_obj_t * telltaleBar_0 = telltaleBar_create(lv_obj_0);
-        lv_obj_set_align(telltaleBar_0, LV_ALIGN_TOP_LEFT);
-        lv_obj_set_x(telltaleBar_0, 160);
-        lv_obj_set_y(telltaleBar_0, 430);
+        lv_obj_t * telltaleBar = telltaleBar_create(lv_obj_0);
+        lv_obj_set_name(telltaleBar, "telltaleBar");
+        lv_obj_set_align(telltaleBar, LV_ALIGN_TOP_LEFT);
+        lv_obj_set_x(telltaleBar, 160);
+        lv_obj_set_y(telltaleBar, 430);
 
         lv_obj_t * telltaleDividerLeft = lv_image_create(lv_obj_0);
         lv_obj_set_name(telltaleDividerLeft, "telltaleDividerLeft");

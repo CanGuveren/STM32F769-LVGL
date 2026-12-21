@@ -26,10 +26,12 @@ typedef struct
 static void handleRpmThrottle(const uint8_t *data, uint8_t dlc);  /* 0x080 */
 static void handleSpeedGear(const uint8_t *data, uint8_t dlc);    /* 0x018 */
 static void handleEnvironment(const uint8_t *data, uint8_t dlc);   /* 0x100 */
+static void handleTelltale(const uint8_t *data, uint8_t dlc);      /* 0x123 */
 
 static void timeoutRpmThrottle(void);
 static void timeoutSpeedGear(void);
 static void timeoutEnvironment(void);
+static void timeoutTelltale(void);
 
 static void CAN_Process_Task(void *argument);
 static void CAN_MsgCheckTimeouts(void);
@@ -41,6 +43,7 @@ static const canMsgHandler_t sHandlers[] =
     { .msg = CAN_RX_MSG_RPM,   .onRx = handleRpmThrottle,  .onTimeout = timeoutRpmThrottle },   /* 0x080 */
     { .msg = CAN_RX_MSG_WHEEL, .onRx = handleSpeedGear,    .onTimeout = timeoutSpeedGear },     /* 0x018 */
     { .msg = CAN_RX_MSG_ENV,   .onRx = handleEnvironment,  .onTimeout = timeoutEnvironment },   /* 0x100 */
+    { .msg = CAN_RX_MSG_TELLTALE, .onRx = handleTelltale,  .onTimeout = timeoutTelltale },     /* 0x123 */
 };
 
 #define HANDLER_COUNT ((uint32_t)(sizeof(sHandlers) / sizeof(sHandlers[0])))
@@ -50,7 +53,11 @@ static vehicleState_t sState;
 
 void CAN_MsgInit(void)
 {
-    memset(&sState, 0xFF, sizeof(sState));   /* All bits one = invalid for every field. */
+    memset(&sState, 0xFF, sizeof(sState));   /* Scalar fields: all bits one = invalid. */
+    for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
+    {
+        sState.telltales[i] = 1U;            /* Invalid until first frame: all lamps on. */
+    }
 
     /* Create the CAN process task; it starts when the scheduler starts. */
     (void)xTaskCreate(CAN_Process_Task, CAN_PROC_TASK_NAME, CAN_PROC_TASK_STACK, NULL, CAN_PROC_TASK_PRIO, NULL);
@@ -212,6 +219,27 @@ static void handleEnvironment(const uint8_t *data, uint8_t dlc)
     taskEXIT_CRITICAL();
 }
 
+/* 0x123: telltale lamps. Bits 0..8 of the little-endian B0:B1 word:
+ * B0.0 high beam, B0.1 position lamp, B0.2 low beam, B0.3 fog beam,
+ * B0.4 hazard, B0.5 TPMS, B0.6 oil alert, B0.7 engine, B1.0 ABS.
+ * Reserved bits are ignored. */
+static void handleTelltale(const uint8_t *data, uint8_t dlc)
+{
+    if (dlc < 2U)
+    {
+        return;
+    }
+
+    const uint16_t bits = (uint16_t)((uint16_t)data[0] | ((uint16_t)data[1] << 8));
+
+    taskENTER_CRITICAL();
+    for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
+    {
+        sState.telltales[i] = (uint8_t)((bits >> i) & 1U);
+    }
+    taskEXIT_CRITICAL();
+}
+
 /* Timeout handlers: mark the signals carried by the message as invalid. */
 static void timeoutRpmThrottle(void)
 {
@@ -235,5 +263,15 @@ static void timeoutEnvironment(void)
     sState.coolant_raw = VEHICLE_TEMP_RAW_INVALID;
     sState.battery_dv = VEHICLE_BATTERY_INVALID;
     sState.air_raw = VEHICLE_TEMP_RAW_INVALID;
+    taskEXIT_CRITICAL();
+}
+
+static void timeoutTelltale(void)
+{
+    taskENTER_CRITICAL();
+    for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
+    {
+        sState.telltales[i] = 1U;   /* Timeout: fail-safe, all lamps on. */
+    }
     taskEXIT_CRITICAL();
 }
