@@ -23,5 +23,6 @@ const canRxTable_t canRxTable[CAN_RX_MSG_NUMBER] =
     { .msgNumber = CAN_RX_MSG7, .msgId = 0x629UL, .msgIsExtended = 1U, .msgTimeout = 1000U  },
     { .msgNumber = CAN_RX_MSG_RPM,   .msgId = 0x080UL, .msgIsExtended = 0U, .msgTimeout = 100U  },
     { .msgNumber = CAN_RX_MSG_WHEEL, .msgId = 0x018UL, .msgIsExtended = 0U, .msgTimeout = 500U  },
-    { .msgNumber = CAN_RX_MSG_ENV,   .msgId = 0x100UL, .msgIsExtended = 0U, .msgTimeout = 1500U }
+    { .msgNumber = CAN_RX_MSG_ENV,   .msgId = 0x100UL, .msgIsExtended = 0U, .msgTimeout = 1500U },
+    { .msgNumber = CAN_RX_MSG_TELLTALE, .msgId = 0x123UL, .msgIsExtended = 0U, .msgTimeout = 1000U }
 };

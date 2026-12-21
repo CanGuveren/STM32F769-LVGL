@@ -6,7 +6,8 @@
  * when a frame times out. Handlers update vehicleState_t under a short critical
  * section; LVGL reads a consistent copy with CAN_MsgGetState().
  *
- * Invalid marker: every field uses "all bits one" as its invalid value.
+ * Invalid marker: scalar fields use "all bits one" as their invalid value.
+ * Telltales are individual lamp states; their invalid/fail-safe state is on.
  */
 
 #ifndef CAN_MSG_HANDLER_H_
@@ -23,6 +24,8 @@
 #define VEHICLE_GEAR_INVALID      ((int8_t)-1)
 #define VEHICLE_TEMP_RAW_INVALID  (0xFFU)
 
+#define TELLTALE_COUNT            (9U)   /* Telltale lamps, in CAN bit order. */
+
 typedef struct
 {
     uint16_t rpm;          /* 0..16383; 0xFFFF = invalid */
@@ -32,9 +35,14 @@ typedef struct
     int8_t   gear;         /* 0 = N, 1..6; -1 (0xFF) = invalid */
     uint8_t  coolant_raw;  /* raw B3 (degC = value - 40); 0xFF = invalid */
     uint8_t  air_raw;      /* raw B5 (degC = value - 40); 0xFF = invalid */
+
+    /* Telltale lamps (message 0x123): 0 = lamp off, 1 = lamp on, in CAN bit
+     * order (bit 0 high beam ... bit 8 ABS). Future values can encode a color
+     * or mode. Invalid state (init/timeout) sets every lamp to 1 (on). */
+    uint8_t  telltales[TELLTALE_COUNT];
 } vehicleState_t;
 
-/* Reset the state to all-invalid (every field set to its 0xFF marker) and
+/* Reset the state to all-invalid (scalar fields 0xFF, telltale lamps on) and
  * create the CAN process task. Call once from main() before the scheduler. */
 void CAN_MsgInit(void);
 

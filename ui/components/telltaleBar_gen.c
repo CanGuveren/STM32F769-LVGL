@@ -51,32 +51,41 @@ lv_obj_t * telltaleBar_create(lv_obj_t * parent)
         lv_obj_set_style_pad_all(lv_obj_0, 0, 0);
         lv_obj_set_style_pad_column(lv_obj_0, 15, 0);
 
-        lv_obj_t * lv_image_0 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_0, tt_high_beam);
+        lv_obj_t * ttHighBeam = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttHighBeam, "ttHighBeam");
+        lv_image_set_src(ttHighBeam, tt_high_beam);
 
-        lv_obj_t * lv_image_1 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_1, tt_position_lamp);
+        lv_obj_t * ttPositionLamp = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttPositionLamp, "ttPositionLamp");
+        lv_image_set_src(ttPositionLamp, tt_position_lamp);
 
-        lv_obj_t * lv_image_2 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_2, tt_low_beam);
+        lv_obj_t * ttLowBeam = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttLowBeam, "ttLowBeam");
+        lv_image_set_src(ttLowBeam, tt_low_beam);
 
-        lv_obj_t * lv_image_3 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_3, tt_fog_beam);
+        lv_obj_t * ttFogBeam = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttFogBeam, "ttFogBeam");
+        lv_image_set_src(ttFogBeam, tt_fog_beam);
 
-        lv_obj_t * lv_image_4 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_4, tt_hazard);
+        lv_obj_t * ttHazard = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttHazard, "ttHazard");
+        lv_image_set_src(ttHazard, tt_hazard);
 
-        lv_obj_t * lv_image_5 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_5, tt_tpms);
+        lv_obj_t * ttTpms = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttTpms, "ttTpms");
+        lv_image_set_src(ttTpms, tt_tpms);
 
-        lv_obj_t * lv_image_6 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_6, tt_oil);
+        lv_obj_t * ttOil = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttOil, "ttOil");
+        lv_image_set_src(ttOil, tt_oil);
 
-        lv_obj_t * lv_image_7 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_7, tt_engine);
+        lv_obj_t * ttEngine = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttEngine, "ttEngine");
+        lv_image_set_src(ttEngine, tt_engine);
 
-        lv_obj_t * lv_image_8 = lv_image_create(lv_obj_0);
-        lv_image_set_src(lv_image_8, tt_abs);
+        lv_obj_t * ttAbs = lv_image_create(lv_obj_0);
+        lv_obj_set_name(ttAbs, "ttAbs");
+        lv_image_set_src(ttAbs, tt_abs);
 
         the_root = lv_obj_0;
     }
