@@ -23,14 +23,12 @@ typedef struct
 } canMsgHandler_t;
 
 /* Handler prototypes. */
-static void handleRpmThrottle(const uint8_t *data, uint8_t dlc);  /* 0x080 */
-static void handleSpeedGear(const uint8_t *data, uint8_t dlc);    /* 0x018 */
-static void handleEnvironment(const uint8_t *data, uint8_t dlc);   /* 0x100 */
-static void handleTelltale(const uint8_t *data, uint8_t dlc);      /* 0x123 */
+static void handleRpm(const uint8_t *data, uint8_t dlc);      /* 0x080 */
+static void handleSpeed(const uint8_t *data, uint8_t dlc);    /* 0x018 */
+static void handleTelltale(const uint8_t *data, uint8_t dlc); /* 0x123 */
 
-static void timeoutRpmThrottle(void);
-static void timeoutSpeedGear(void);
-static void timeoutEnvironment(void);
+static void timeoutRpm(void);
+static void timeoutSpeed(void);
 static void timeoutTelltale(void);
 
 static void CAN_Process_Task(void *argument);
@@ -40,10 +38,9 @@ static void CAN_MsgCheckTimeouts(void);
  * only in canRxTable (single source of truth). */
 static const canMsgHandler_t sHandlers[] =
 {
-    { .msg = CAN_RX_MSG_RPM,   .onRx = handleRpmThrottle,  .onTimeout = timeoutRpmThrottle },   /* 0x080 */
-    { .msg = CAN_RX_MSG_WHEEL, .onRx = handleSpeedGear,    .onTimeout = timeoutSpeedGear },     /* 0x018 */
-    { .msg = CAN_RX_MSG_ENV,   .onRx = handleEnvironment,  .onTimeout = timeoutEnvironment },   /* 0x100 */
-    { .msg = CAN_RX_MSG_TELLTALE, .onRx = handleTelltale,  .onTimeout = timeoutTelltale },     /* 0x123 */
+    { .msg = CAN_RX_MSG_RPM,   .onRx = handleRpm,     .onTimeout = timeoutRpm },     /* 0x080 */
+    { .msg = CAN_RX_MSG_WHEEL, .onRx = handleSpeed,   .onTimeout = timeoutSpeed },   /* 0x018 */
+    { .msg = CAN_RX_MSG_TELLTALE, .onRx = handleTelltale, .onTimeout = timeoutTelltale }, /* 0x123 */
 };
 
 #define HANDLER_COUNT ((uint32_t)(sizeof(sHandlers) / sizeof(sHandlers[0])))
@@ -167,8 +164,8 @@ static void CAN_Process_Task(void *argument)
  * Message handlers
  * ------------------------------------------------------------------------- */
 
-/* 0x080: engine RPM (B5:B6, big-endian) and throttle position (B4 / 2 = %). */
-static void handleRpmThrottle(const uint8_t *data, uint8_t dlc)
+/* 0x080: engine RPM (B5:B6, big-endian). */
+static void handleRpm(const uint8_t *data, uint8_t dlc)
 {
     if (dlc < 7U)
     {
@@ -176,46 +173,22 @@ static void handleRpmThrottle(const uint8_t *data, uint8_t dlc)
     }
 
     const uint16_t rpm = (uint16_t)(((uint16_t)data[5] << 8) | (uint16_t)data[6]);
-    const uint8_t throttle = (uint8_t)(data[4] / 2U);
 
     taskENTER_CRITICAL();
     sState.rpm = rpm;
-    sState.throttle_pct = throttle;
     taskEXIT_CRITICAL();
 }
 
-/* 0x018: gear (B4 bits 7..5) and rear wheel speed in km/h
- * (B4 bits 4..0 as high part, B5 bits 7..4 as low part). */
-static void handleSpeedGear(const uint8_t *data, uint8_t dlc)
+/* 0x018: speedValue (B0, km/h). */
+static void handleSpeed(const uint8_t *data, uint8_t dlc)
 {
-    if (dlc < 6U)
-    {
-        return;
-    }
-
-    const uint8_t rawGear = (uint8_t)(data[4] >> 5);
-    const int8_t gear = (rawGear <= 6U) ? (int8_t)rawGear : VEHICLE_GEAR_INVALID;
-    const uint16_t speed = (uint16_t)(((uint16_t)(data[4] & 0x1FU) << 4) | (uint16_t)(data[5] >> 4));
-
-    taskENTER_CRITICAL();
-    sState.speed_kmh = speed;
-    sState.gear = gear;
-    taskEXIT_CRITICAL();
-}
-
-/* 0x100: coolant temperature raw (B3), battery deci-volt (B4),
- * air temperature raw (B5). Temperatures are shown as raw - 40. */
-static void handleEnvironment(const uint8_t *data, uint8_t dlc)
-{
-    if (dlc < 6U)
+    if (dlc < 1U)
     {
         return;
     }
 
     taskENTER_CRITICAL();
-    sState.coolant_raw = data[3];
-    sState.battery_dv = data[4];
-    sState.air_raw = data[5];
+    sState.speedValue = data[0];
     taskEXIT_CRITICAL();
 }
 
@@ -241,28 +214,17 @@ static void handleTelltale(const uint8_t *data, uint8_t dlc)
 }
 
 /* Timeout handlers: mark the signals carried by the message as invalid. */
-static void timeoutRpmThrottle(void)
+static void timeoutRpm(void)
 {
     taskENTER_CRITICAL();
     sState.rpm = VEHICLE_RPM_INVALID;
-    sState.throttle_pct = VEHICLE_THROTTLE_INVALID;
     taskEXIT_CRITICAL();
 }
 
-static void timeoutSpeedGear(void)
+static void timeoutSpeed(void)
 {
     taskENTER_CRITICAL();
-    sState.speed_kmh = VEHICLE_SPEED_INVALID;
-    sState.gear = VEHICLE_GEAR_INVALID;
-    taskEXIT_CRITICAL();
-}
-
-static void timeoutEnvironment(void)
-{
-    taskENTER_CRITICAL();
-    sState.coolant_raw = VEHICLE_TEMP_RAW_INVALID;
-    sState.battery_dv = VEHICLE_BATTERY_INVALID;
-    sState.air_raw = VEHICLE_TEMP_RAW_INVALID;
+    sState.speedValue = VEHICLE_SPEED_VALUE_INVALID;
     taskEXIT_CRITICAL();
 }
 

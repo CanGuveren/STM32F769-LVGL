@@ -18,24 +18,14 @@
 #include <stdint.h>
 
 #define VEHICLE_RPM_INVALID       (0xFFFFU)
-#define VEHICLE_SPEED_INVALID     (0xFFFFU)
-#define VEHICLE_BATTERY_INVALID   (0xFFFFU)
-#define VEHICLE_THROTTLE_INVALID  (0xFFU)
-#define VEHICLE_GEAR_INVALID      ((int8_t)-1)
-#define VEHICLE_TEMP_RAW_INVALID  (0xFFU)
+#define VEHICLE_SPEED_VALUE_INVALID (0xFFU)
 
 #define TELLTALE_COUNT            (9U)   /* Telltale lamps, in CAN bit order. */
 
 typedef struct
 {
     uint16_t rpm;          /* 0..16383; 0xFFFF = invalid */
-    uint16_t speed_kmh;    /* km/h;     0xFFFF = invalid */
-    uint16_t battery_dv;   /* deci-volt: 124 = 12.4 V; 0xFFFF = invalid */
-    uint8_t  throttle_pct; /* 0..100 %; 0xFF = invalid */
-    int8_t   gear;         /* 0 = N, 1..6; -1 (0xFF) = invalid */
-    uint8_t  coolant_raw;  /* raw B3 (degC = value - 40); 0xFF = invalid */
-    uint8_t  air_raw;      /* raw B5 (degC = value - 40); 0xFF = invalid */
-
+    uint8_t  speedValue;     /* km/h, B0 of 0x018; 0xFF = invalid */
     /* Telltale lamps (message 0x123): 0 = lamp off, 1 = lamp on, in CAN bit
      * order (bit 0 high beam ... bit 8 ABS). Future values can encode a color
      * or mode. Invalid state (init/timeout) sets every lamp to 1 (on). */
