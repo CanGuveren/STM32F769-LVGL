@@ -25,6 +25,7 @@ enum
     UI_TT_OIL_ALERT,
     UI_TT_ENGINE,
     UI_TT_ABS,
+    UI_SPEED_TEXT,
     UI_ITEM_COUNT
 };
 
@@ -90,6 +91,19 @@ static void uiSetTelltale(lv_obj_t * obj, int32_t value)
     lv_obj_set_style_opa(obj, (value != 0) ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
 }
 
+/* Speed text: write the value directly, no animation. Invalid shows "--". */
+static void uiSetSpeed(lv_obj_t * obj, int32_t value)
+{
+    if ((value < 0) || (value == (int32_t)VEHICLE_SPEED_VALUE_INVALID))
+    {
+        lv_label_set_text(obj, "--");
+    }
+    else
+    {
+        lv_label_set_text_fmt(obj, "%d", (int)value);
+    }
+}
+
 static uiObj_t uiObj[UI_ITEM_COUNT] =
 {
     [UI_NEEDLE]           = { .name = "needle_obj", 	.set = uiSetRpm },
@@ -102,6 +116,7 @@ static uiObj_t uiObj[UI_ITEM_COUNT] =
     [UI_TT_OIL_ALERT]     = { .name = "ttOil", 			.set = uiSetTelltale },
     [UI_TT_ENGINE]        = { .name = "ttEngine", 		.set = uiSetTelltale },
     [UI_TT_ABS]           = { .name = "ttAbs", 			.set = uiSetTelltale },
+    [UI_SPEED_TEXT]       = { .name = "speedText", .set = uiSetSpeed },
 };
 
 static vehicleState_t sPrevState;   /* Only changed fields are applied to the UI. */
@@ -134,6 +149,7 @@ void ClusterUI_Init(lv_obj_t * screen)
     }
 
     uiSet(UI_NEEDLE, (int32_t)RPM_AT_REST);          /* 1000 rpm rest position (rotation 0). */
+    uiSet(UI_SPEED_TEXT, (int32_t)VEHICLE_SPEED_VALUE_INVALID);   /* No speed frame yet: "--". */
 
     /* Invalid state until the first frame: all telltale lamps on. */
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
@@ -155,6 +171,12 @@ void ClusterUI_Update(void)
     {
         uiSet(UI_NEEDLE, (int32_t)state.rpm);
         sPrevState.rpm = state.rpm;
+    }
+
+    if (state.speedValue != sPrevState.speedValue)
+    {
+        uiSet(UI_SPEED_TEXT, (int32_t)state.speedValue);
+        sPrevState.speedValue = state.speedValue;
     }
 
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
