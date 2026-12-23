@@ -7,19 +7,19 @@
 #include "lvgl.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "lvgl_cluster_ui.h"
+#include "lvgl_motorcycle_project.h"
+#include "cluster_ui.h"
 #include "stm32f769i_discovery_sdram.h"
+#include "can_manager.h"
+#include "can_msg_handler.h"
 
+/* Task priorities (higher number = higher priority):
+ * CAN TX (6, can_cfg.h) > CAN process (5) > LVGL (4) > "swdraw" (3) > log (1). */
 #define LVGL_TASK_PRIO 4U     /* Above LVGL's internal draw thread ("swdraw", priority 3). */
 #define LVGL_TASK_STACK 2048U /* Words; 8 KB. */
-/* Needle sweep: 0 -> 270 in 10 s, then 270 -> 0 in 10 s, repeating. */
-#define NEEDLE_SWEEP_MS  10000U
-#define NEEDLE_ANGLE_MAX 270
-#define NEEDLE_CYCLE_MS  (2U * NEEDLE_SWEEP_MS)
 
 /* Function Prototypes -----------------------------------------------*/
 static void LVGL_Task(void *argument);
-static int32_t needle_angle_at(uint32_t elapsed_ms);
 /**
   * @brief  The application entry point.
   * @retval int
@@ -44,11 +44,21 @@ int main(void)
   LCD_Init();
 
   /* LVGL Pro Editor export. */
-  lvgl_cluster_ui_init(NULL);
-  lv_screen_load(cluster_create());
-  lv_subject_set_int(subject_needle_angle, 270);
+  lvgl_motorcycle_project_init(NULL);
+  lv_obj_t *screen = speedometer_create();
+  lv_screen_load(screen);
+  ClusterUI_Init(screen);
+
+  /* CAN init stays after the display is up: a CAN/init failure must not
+   * prevent the UI from coming alive (Error_Handler loops forever).
+   * UART_LogInit() comes first so CAN failures can be logged. */
+  UART_LogInit();
+  CAN_MsgInit();   /* Creates CAN_Process_Task; all vehicle signals start invalid (0xFF). */
+  CAN_Start();
 
   xTaskCreate(LVGL_Task, "lvgl", LVGL_TASK_STACK, NULL, LVGL_TASK_PRIO, NULL);
+  UART_LogWrite("Start");
+
   vTaskStartScheduler();
   while (1)
   {
@@ -61,18 +71,9 @@ static void LVGL_Task(void *argument)
 {
   LV_UNUSED(argument);
 
-  uint32_t sweep_start = lv_tick_get();
-  int32_t needle_angle = -1;
-
   for (;;)
   {
-    int32_t angle = needle_angle_at(lv_tick_elaps(sweep_start));
-
-    if (angle != needle_angle)
-    {
-      lv_subject_set_int(subject_needle_angle, angle);
-      needle_angle = angle;
-    }
+    ClusterUI_Update();
 
     uint32_t wait_ms = lv_timer_handler();
 
@@ -88,19 +89,6 @@ static void LVGL_Task(void *argument)
     lv_sleep_ms(wait_ms);
   }
 }
-
-static int32_t needle_angle_at(uint32_t elapsed_ms)
-{
-  uint32_t phase = elapsed_ms % NEEDLE_CYCLE_MS;
-
-  if (phase < NEEDLE_SWEEP_MS)
-  {
-    return (int32_t)((phase * (uint32_t)NEEDLE_ANGLE_MAX) / NEEDLE_SWEEP_MS);
-  }
-
-  return NEEDLE_ANGLE_MAX - (int32_t)(((phase - NEEDLE_SWEEP_MS) * (uint32_t)NEEDLE_ANGLE_MAX) / NEEDLE_SWEEP_MS);
-}
-
 
 /**
   * @brief  This function is executed in case of error occurrence.

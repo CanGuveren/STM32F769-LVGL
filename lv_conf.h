@@ -539,7 +539,7 @@
 
 #if LV_USE_DRAW_DMA2D
 /** Header that declares the DMA2D HAL API of the target STM32 family. */
-#define LV_DRAW_DMA2D_HAL_INCLUDE "lv_dma2d_cmsis_compat.h"
+#define LV_DRAW_DMA2D_HAL_INCLUDE "stm32f7xx_hal.h"
 
 /** Run DMA2D transfers asynchronously instead of waiting for them (needs an OS).
  *  Call lv_draw_dma2d_transfer_complete_interrupt_handler() from the DMA2D global ISR.
@@ -1196,7 +1196,7 @@
 #endif /*LV_USE_FREETYPE*/
 
 /** Built-in TTF decoder */
-#define LV_USE_TINY_TTF 0
+#define LV_USE_TINY_TTF 1
 
 #if LV_USE_TINY_TTF
 /** Load TTF data from files */
