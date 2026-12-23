@@ -179,10 +179,11 @@ static void handleRpm(const uint8_t *data, uint8_t dlc)
     taskEXIT_CRITICAL();
 }
 
-/* 0x018: speedValue (B0, km/h) and gearValue (B1: 0 = N, 1..6 = gears). */
+/* 0x018: speedValue (B0, km/h), gearValue (B1: 0 = N, 1..6 = gears) and
+ * tempAirValue (B2, degC). */
 static void handleSpeed(const uint8_t *data, uint8_t dlc)
 {
-    if (dlc < 2U)
+    if (dlc < 3U)
     {
         return;
     }
@@ -190,6 +191,7 @@ static void handleSpeed(const uint8_t *data, uint8_t dlc)
     taskENTER_CRITICAL();
     sState.speedValue = data[0];
     sState.gearValue = data[1];
+    sState.tempAirValue = data[2];
     taskEXIT_CRITICAL();
 }
 
@@ -227,6 +229,7 @@ static void timeoutSpeed(void)
     taskENTER_CRITICAL();
     sState.speedValue = VEHICLE_SPEED_VALUE_INVALID;
     sState.gearValue = VEHICLE_GEAR_VALUE_INVALID;
+    sState.tempAirValue = VEHICLE_TEMP_AIR_INVALID;
     taskEXIT_CRITICAL();
 }
 
@@ -235,7 +238,7 @@ static void timeoutTelltale(void)
     taskENTER_CRITICAL();
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
     {
-        sState.telltales[i] = 1U;   /* Timeout: fail-safe, all lamps on. */
+        sState.telltales[i] = 1U;   /* Timeout: all lamps on. */
     }
     taskEXIT_CRITICAL();
 }
