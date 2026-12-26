@@ -5,7 +5,7 @@
 #include <string.h>
 
 /* Needle: generated rotation 0 points to 1000 rpm; 30 degrees per 1000 rpm. */
-#define RPM_AT_REST      (1000U)
+#define RPM_AT_REST      (0)
 #define RPM_MAX          (8000U)
 #define RPM_PER_STEP     (1000U)
 #define DEG_PER_STEP     (30)
@@ -27,6 +27,7 @@ enum
     UI_TT_ABS,
     UI_SPEED_TEXT,
     UI_GEAR_TEXT,
+    UI_TEMP_TEXT,
     UI_CLOCK_TEXT,
     UI_ITEM_COUNT
 };
@@ -123,6 +124,19 @@ static void uiSetGear(lv_obj_t * obj, int32_t value)
     }
 }
 
+/* Air temperature text: direct "<value>°C", no animation. Invalid shows "--". */
+static void uiSetTemp(lv_obj_t * obj, int32_t value)
+{
+    if ((value < 0) || (value == (int32_t)VEHICLE_TEMP_AIR_INVALID))
+    {
+        lv_label_set_text(obj, "--");
+    }
+    else
+    {
+        lv_label_set_text_fmt(obj, "%d°C", (int)value);
+    }
+}
+
 /* Clock text: minutes since midnight -> "HH:MM". Invalid shows "--:--". */
 static void uiSetClock(lv_obj_t * obj, int32_t value)
 {
@@ -150,6 +164,7 @@ static uiObj_t uiObj[UI_ITEM_COUNT] =
     [UI_TT_ABS]           = { .name = "ttAbs", 			.set = uiSetTelltale },
     [UI_SPEED_TEXT]       = { .name = "speedText", .set = uiSetSpeed },
     [UI_GEAR_TEXT]        = { .name = "gearText", .set = uiSetGear },
+    [UI_TEMP_TEXT]        = { .name = "temperatureText", .set = uiSetTemp },
     [UI_CLOCK_TEXT]       = { .name = "clockText", .set = uiSetClock },
 };
 
@@ -185,6 +200,7 @@ void ClusterUI_Init(lv_obj_t * screen)
     uiSet(UI_NEEDLE, (int32_t)RPM_AT_REST);          			  /* 1000 rpm rest position (rotation 0). */
     uiSet(UI_SPEED_TEXT, (int32_t)VEHICLE_SPEED_VALUE_INVALID);   /* No speed frame yet: "--". */
     uiSet(UI_GEAR_TEXT, (int32_t)VEHICLE_GEAR_VALUE_INVALID);     /* No gear frame yet: blank. */
+    uiSet(UI_TEMP_TEXT, (int32_t)VEHICLE_TEMP_AIR_INVALID);       /* No temp frame yet: "--". */
     uiSet(UI_CLOCK_TEXT, (int32_t)VEHICLE_CLOCK_INVALID);         /* No clock frame yet: "--:--". */
 
     /* Invalid state until the first frame: all telltale lamps on. */
@@ -219,6 +235,12 @@ void ClusterUI_Update(void)
     {
         uiSet(UI_GEAR_TEXT, (int32_t)state.gearValue);
         sPrevState.gearValue = state.gearValue;
+    }
+
+    if (state.tempAirValue != sPrevState.tempAirValue)
+    {
+        uiSet(UI_TEMP_TEXT, (int32_t)state.tempAirValue);
+        sPrevState.tempAirValue = state.tempAirValue;
     }
 
     if (state.clockMinutes != sPrevState.clockMinutes)
