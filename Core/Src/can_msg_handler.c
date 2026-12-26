@@ -179,17 +179,29 @@ static void handleRpm(const uint8_t *data, uint8_t dlc)
     taskEXIT_CRITICAL();
 }
 
-/* 0x018: speedValue (B0, km/h) and gearValue (B1: 0 = N, 1..6 = gears). */
+/* 0x018: speedValue (B0, km/h), gearValue (B1: 0 = N, 1..6 = gears) and clock
+ * (B2 hour 0..23, B3 minute 0..59). */
 static void handleSpeed(const uint8_t *data, uint8_t dlc)
 {
-    if (dlc < 2U)
+    if (dlc < 4U)
     {
         return;
     }
 
+    const uint8_t hour = data[2];
+    const uint8_t minute = data[3];
+
     taskENTER_CRITICAL();
     sState.speedValue = data[0];
     sState.gearValue = data[1];
+    if ((hour < 24U) && (minute < 60U))
+    {
+        sState.clockMinutes = (uint16_t)(((uint16_t)hour * 60U) + (uint16_t)minute);
+    }
+    else
+    {
+        sState.clockMinutes = VEHICLE_CLOCK_INVALID;
+    }
     taskEXIT_CRITICAL();
 }
 
@@ -227,6 +239,7 @@ static void timeoutSpeed(void)
     taskENTER_CRITICAL();
     sState.speedValue = VEHICLE_SPEED_VALUE_INVALID;
     sState.gearValue = VEHICLE_GEAR_VALUE_INVALID;
+    sState.clockMinutes = VEHICLE_CLOCK_INVALID;
     taskEXIT_CRITICAL();
 }
 
