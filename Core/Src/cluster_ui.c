@@ -152,20 +152,20 @@ static void uiSetClock(lv_obj_t * obj, int32_t value)
 
 static uiObj_t uiObj[UI_ITEM_COUNT] =
 {
-    [UI_NEEDLE]           = { .name = "needle_obj", 	.set = uiSetRpm },
-    [UI_TT_HIGH_BEAM]     = { .name = "ttHighBeam", 	.set = uiSetTelltale },
-    [UI_TT_POSITION_LAMP] = { .name = "ttPositionLamp", .set = uiSetTelltale },
-    [UI_TT_LOW_BEAM]      = { .name = "ttLowBeam", 		.set = uiSetTelltale },
-    [UI_TT_FOG_BEAM]      = { .name = "ttFogBeam", 		.set = uiSetTelltale },
-    [UI_TT_HAZARD]        = { .name = "ttHazard", 		.set = uiSetTelltale },
-    [UI_TT_TPMS]          = { .name = "ttTpms", 		.set = uiSetTelltale },
-    [UI_TT_OIL_ALERT]     = { .name = "ttOil", 			.set = uiSetTelltale },
-    [UI_TT_ENGINE]        = { .name = "ttEngine", 		.set = uiSetTelltale },
-    [UI_TT_ABS]           = { .name = "ttAbs", 			.set = uiSetTelltale },
-    [UI_SPEED_TEXT]       = { .name = "speedText", .set = uiSetSpeed },
-    [UI_GEAR_TEXT]        = { .name = "gearText", .set = uiSetGear },
-    [UI_TEMP_TEXT]        = { .name = "temperatureText", .set = uiSetTemp },
-    [UI_CLOCK_TEXT]       = { .name = "clockText", .set = uiSetClock },
+    [UI_NEEDLE]           = { .name = "needle_obj", 		.set = uiSetRpm 	 },
+    [UI_TT_HIGH_BEAM]     = { .name = "ttHighBeam", 		.set = uiSetTelltale },
+    [UI_TT_POSITION_LAMP] = { .name = "ttPositionLamp", 	.set = uiSetTelltale },
+    [UI_TT_LOW_BEAM]      = { .name = "ttLowBeam", 			.set = uiSetTelltale },
+    [UI_TT_FOG_BEAM]      = { .name = "ttFogBeam", 			.set = uiSetTelltale },
+    [UI_TT_HAZARD]        = { .name = "ttHazard", 			.set = uiSetTelltale },
+    [UI_TT_TPMS]          = { .name = "ttTpms", 			.set = uiSetTelltale },
+    [UI_TT_OIL_ALERT]     = { .name = "ttOil", 				.set = uiSetTelltale },
+    [UI_TT_ENGINE]        = { .name = "ttEngine", 			.set = uiSetTelltale },
+    [UI_TT_ABS]           = { .name = "ttAbs", 				.set = uiSetTelltale },
+    [UI_SPEED_TEXT]       = { .name = "speedText",      	.set = uiSetSpeed    },
+    [UI_GEAR_TEXT]        = { .name = "gearText", 			.set = uiSetGear 	 },
+    [UI_TEMP_TEXT]        = { .name = "temperatureText",	.set = uiSetTemp 	 },
+    [UI_CLOCK_TEXT]       = { .name = "clockText", 			.set = uiSetClock 	 },
 };
 
 static vehicleState_t sPrevState;   /* Only changed fields are applied to the UI. */
