@@ -5,3 +5,4 @@ Release/
 *.launch
 .vscode/
 .mxproject
+docs/
