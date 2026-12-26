@@ -4,7 +4,7 @@
 #include "can_msg_handler.h"
 #include <string.h>
 
-/* Needle: generated rotation 0 points to 1000 rpm; 30 degrees per 1000 rpm. */
+/* Needle: rotation 0 corresponds to RPM_AT_REST; 30 degrees per 1000 rpm. */
 #define RPM_AT_REST      (0)
 #define RPM_MAX          (8000U)
 #define RPM_PER_STEP     (1000U)
@@ -28,22 +28,56 @@ enum
     UI_SPEED_TEXT,
     UI_GEAR_TEXT,
     UI_TEMP_TEXT,
+    UI_CLOCK_TEXT,
     UI_ITEM_COUNT
 };
 
-typedef void (*uiSetFn_t)(lv_obj_t * obj, int32_t value);
-
-typedef struct
+struct uiObj
 {
     const char * name;
     lv_obj_t *   obj;
-    uiSetFn_t    set;
-} uiObj_t;
+    void (*set)(lv_obj_t * obj, int32_t value);
+};
+
+/* Setter prototypes (used by the object table below). */
+static void needleAnimExec(void * var, int32_t v);
+static void uiSetRpm(lv_obj_t * obj, int32_t value);
+static void uiSetTelltale(lv_obj_t * obj, int32_t value);
+static void uiSetSpeed(lv_obj_t * obj, int32_t value);
+static void uiSetGear(lv_obj_t * obj, int32_t value);
+static void uiSetTemp(lv_obj_t * obj, int32_t value);
+static void uiSetClock(lv_obj_t * obj, int32_t value);
+static void uiSet(uint32_t id, int32_t value);
+
+/* ---- State ------------------------------------------------------------ */
 
 /* Current needle angle in 0.1 degree units. Tracked here (not via
  * lv_image_get_rotation) because LVGL normalizes negative angles to 0..3599,
  * which would make the animation take the long way around. */
 static int32_t sNeedleAngle;
+
+/* Only changed fields are applied to the UI. */
+static vehicleState_t sPrevState;
+
+static struct uiObj uiObj[UI_ITEM_COUNT] =
+{
+    [UI_NEEDLE]           = { .name = "needle_obj",      .set = uiSetRpm      },
+    [UI_TT_HIGH_BEAM]     = { .name = "ttHighBeam",      .set = uiSetTelltale },
+    [UI_TT_POSITION_LAMP] = { .name = "ttPositionLamp",  .set = uiSetTelltale },
+    [UI_TT_LOW_BEAM]      = { .name = "ttLowBeam",       .set = uiSetTelltale },
+    [UI_TT_FOG_BEAM]      = { .name = "ttFogBeam",       .set = uiSetTelltale },
+    [UI_TT_HAZARD]        = { .name = "ttHazard",        .set = uiSetTelltale },
+    [UI_TT_TPMS]          = { .name = "ttTpms",          .set = uiSetTelltale },
+    [UI_TT_OIL_ALERT]     = { .name = "ttOil",           .set = uiSetTelltale },
+    [UI_TT_ENGINE]        = { .name = "ttEngine",        .set = uiSetTelltale },
+    [UI_TT_ABS]           = { .name = "ttAbs",           .set = uiSetTelltale },
+    [UI_SPEED_TEXT]       = { .name = "speedText",       .set = uiSetSpeed    },
+    [UI_GEAR_TEXT]        = { .name = "gearText",        .set = uiSetGear     },
+    [UI_TEMP_TEXT]        = { .name = "temperatureText", .set = uiSetTemp     },
+    [UI_CLOCK_TEXT]       = { .name = "clockText",       .set = uiSetClock    },
+};
+
+/* ---- Functions -------------------------------------------------------- */
 
 static void needleAnimExec(void * var, int32_t v)
 {
@@ -51,12 +85,12 @@ static void needleAnimExec(void * var, int32_t v)
     lv_image_set_rotation((lv_obj_t *)var, v);
 }
 
-/* Animate the needle smoothly to a raw RPM target: 1000 rpm = rotation 0,
- * 30 degrees per 1000 rpm, clamped to the end of the scale. Invalid RPM is
- * ignored. A new target restarts the animation from the current angle. */
+/* Animate the needle smoothly to a raw RPM target: rotation 0 corresponds to
+ * RPM_AT_REST, 30 degrees per 1000 rpm, clamped to the end of the scale.
+ * Invalid RPM is ignored. A new target restarts from the current angle. */
 static void uiSetRpm(lv_obj_t * obj, int32_t rpm)
 {
-    if ((rpm < 0) || (rpm == (int32_t)VEHICLE_RPM_INVALID))
+    if (rpm == (int32_t)VEHICLE_RPM_INVALID)
     {
         return;
     }
@@ -96,7 +130,7 @@ static void uiSetTelltale(lv_obj_t * obj, int32_t value)
 /* Speed text: write the value directly, no animation. Invalid shows "--". */
 static void uiSetSpeed(lv_obj_t * obj, int32_t value)
 {
-    if ((value < 0) || (value == (int32_t)VEHICLE_SPEED_VALUE_INVALID))
+    if (value == (int32_t)VEHICLE_SPEED_VALUE_INVALID)
     {
         lv_label_set_text(obj, "--");
     }
@@ -126,7 +160,7 @@ static void uiSetGear(lv_obj_t * obj, int32_t value)
 /* Air temperature text: direct "<value>°C", no animation. Invalid shows "--". */
 static void uiSetTemp(lv_obj_t * obj, int32_t value)
 {
-    if ((value < 0) || (value == (int32_t)VEHICLE_TEMP_AIR_INVALID))
+    if (value == (int32_t)VEHICLE_TEMP_AIR_INVALID)
     {
         lv_label_set_text(obj, "--");
     }
@@ -136,35 +170,25 @@ static void uiSetTemp(lv_obj_t * obj, int32_t value)
     }
 }
 
-static uiObj_t uiObj[UI_ITEM_COUNT] =
+/* Clock text: minutes since midnight -> "HH:MM". Invalid shows "--:--". */
+static void uiSetClock(lv_obj_t * obj, int32_t value)
 {
-    [UI_NEEDLE]           = { .name = "needle_obj", 	.set = uiSetRpm },
-    [UI_TT_HIGH_BEAM]     = { .name = "ttHighBeam", 	.set = uiSetTelltale },
-    [UI_TT_POSITION_LAMP] = { .name = "ttPositionLamp", .set = uiSetTelltale },
-    [UI_TT_LOW_BEAM]      = { .name = "ttLowBeam", 		.set = uiSetTelltale },
-    [UI_TT_FOG_BEAM]      = { .name = "ttFogBeam", 		.set = uiSetTelltale },
-    [UI_TT_HAZARD]        = { .name = "ttHazard", 		.set = uiSetTelltale },
-    [UI_TT_TPMS]          = { .name = "ttTpms", 		.set = uiSetTelltale },
-    [UI_TT_OIL_ALERT]     = { .name = "ttOil", 			.set = uiSetTelltale },
-    [UI_TT_ENGINE]        = { .name = "ttEngine", 		.set = uiSetTelltale },
-    [UI_TT_ABS]           = { .name = "ttAbs", 			.set = uiSetTelltale },
-    [UI_SPEED_TEXT]       = { .name = "speedText", .set = uiSetSpeed },
-    [UI_GEAR_TEXT]        = { .name = "gearText", .set = uiSetGear },
-    [UI_TEMP_TEXT]        = { .name = "temperatureText", .set = uiSetTemp },
-};
-
-static vehicleState_t sPrevState;   /* Only changed fields are applied to the UI. */
+    if (value >= (24 * 60))
+    {
+        lv_label_set_text(obj, "--:--");
+    }
+    else
+    {
+        lv_label_set_text_fmt(obj, "%02d:%02d", (int)(value / 60), (int)(value % 60));
+    }
+}
 
 /* Single entry point for all UI value updates. */
 static void uiSet(uint32_t id, int32_t value)
 {
-    if (id < (uint32_t)UI_ITEM_COUNT)
+    if ((id < (uint32_t)UI_ITEM_COUNT) && (uiObj[id].obj != NULL) && (uiObj[id].set != NULL))
     {
-        lv_obj_t * obj = uiObj[id].obj;
-        if ((obj != NULL) && (uiObj[id].set != NULL))
-        {
-            uiObj[id].set(obj, value);
-        }
+        uiObj[id].set(uiObj[id].obj, value);
     }
 }
 
@@ -182,10 +206,11 @@ void ClusterUI_Init(lv_obj_t * screen)
         uiObj[i].obj = (screen != NULL) ? lv_obj_find_by_name(screen, uiObj[i].name) : NULL;
     }
 
-    uiSet(UI_NEEDLE, (int32_t)RPM_AT_REST);          /* 1000 rpm rest position (rotation 0). */
+    uiSet(UI_NEEDLE, (int32_t)RPM_AT_REST);                       /* Rest position (rotation 0). */
     uiSet(UI_SPEED_TEXT, (int32_t)VEHICLE_SPEED_VALUE_INVALID);   /* No speed frame yet: "--". */
     uiSet(UI_GEAR_TEXT, (int32_t)VEHICLE_GEAR_VALUE_INVALID);     /* No gear frame yet: blank. */
     uiSet(UI_TEMP_TEXT, (int32_t)VEHICLE_TEMP_AIR_INVALID);       /* No temp frame yet: "--". */
+    uiSet(UI_CLOCK_TEXT, (int32_t)VEHICLE_CLOCK_INVALID);         /* No clock frame yet: "--:--". */
 
     /* Invalid state until the first frame: all telltale lamps on. */
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)
@@ -225,6 +250,12 @@ void ClusterUI_Update(void)
     {
         uiSet(UI_TEMP_TEXT, (int32_t)state.tempAirValue);
         sPrevState.tempAirValue = state.tempAirValue;
+    }
+
+    if (state.clockMinutes != sPrevState.clockMinutes)
+    {
+        uiSet(UI_CLOCK_TEXT, (int32_t)state.clockMinutes);
+        sPrevState.clockMinutes = state.clockMinutes;
     }
 
     for (uint32_t i = 0U; i < TELLTALE_COUNT; i++)

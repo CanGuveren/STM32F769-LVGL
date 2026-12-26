@@ -21,6 +21,7 @@
 #define VEHICLE_SPEED_VALUE_INVALID (0xFFU)
 #define VEHICLE_GEAR_VALUE_INVALID  (0xFFU)
 #define VEHICLE_TEMP_AIR_INVALID    (0xFFU)
+#define VEHICLE_CLOCK_INVALID       (0xFFFFU)
 
 #define TELLTALE_COUNT            (9U)   /* Telltale lamps, in CAN bit order. */
 
@@ -30,6 +31,7 @@ typedef struct
     uint8_t  speedValue;     /* km/h, B0 of 0x018; 0xFF = invalid */
     uint8_t  gearValue;      /* 0 = N, 1..6 = gears, B1 of 0x018; 0xFF = invalid */
     uint8_t  tempAirValue;   /* degC, B2 of 0x018; 0xFF = invalid */
+    uint16_t clockMinutes;   /* minutes since 00:00, B3:B4 of 0x018; 0xFFFF = invalid */
     /* Telltale lamps (message 0x123): 0 = lamp off, 1 = lamp on, in CAN bit
      * order (bit 0 high beam ... bit 8 ABS). Future values can encode a color
      * or mode. Invalid state (init/timeout) sets every lamp to 1 (on). */
